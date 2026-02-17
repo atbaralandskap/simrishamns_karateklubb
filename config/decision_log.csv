@@ -1,0 +1,8 @@
+decision_id,date,area,decision,rationale,impact,status
+D-001,2026-02-17,Paths,Use relative paths instead of absolute local paths,Make pipeline reproducible across machines,High,active
+D-002,2026-02-17,Data model,Split data into raw and processed folders,Separate immutable inputs from generated outputs,High,active
+D-003,2026-02-17,Joins,Join municipality data by normalized kommun key and not by population value,Reduce false matches and fragile joins,High,active
+D-004,2026-02-17,Validation,Add explicit validation log for row counts and missing population,Make quality status visible to report readers,High,active
+D-005,2026-02-17,Overrides,Move manual override to config/manual_overrides.csv,Make assumptions auditable and editable,Medium,active
+D-006,2026-02-17,Geocoding,Default to non-network fallback unless RUN_GEOCODING=true,Allow deterministic offline runs while enabling refresh when needed,Medium,active
+D-007,2026-02-17,Legacy support,Use legacy geocoded file as fallback map source when live geocoding is disabled,Keep map output available without external API calls,Medium,active

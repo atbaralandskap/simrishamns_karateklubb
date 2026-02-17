@@ -1,0 +1,428 @@
+---
+title: "Underlag for nytt dojo-stod i Simrishamn"
+subtitle: "Datadriven rapport for dialog med kommunen"
+author: "Simrishamns Karateklubb"
+date: today
+format:
+  html:
+    toc: true
+    code-fold: true
+---
+
+```{r}
+#| label: setup
+#| include: false
+suppressPackageStartupMessages({
+  library(readr)
+  library(dplyr)
+  library(ggplot2)
+  library(tidyr)
+  library(stringr)
+  library(knitr)
+  library(sf)
+})
+
+find_project_root <- function(start = getwd()) {
+  current <- normalizePath(start, winslash = "/", mustWork = FALSE)
+  repeat {
+    if (file.exists(file.path(current, "simrishamns_karateklubb.Rproj")) ||
+        file.exists(file.path(current, "AGENTS.md"))) {
+      return(current)
+    }
+    parent <- dirname(current)
+    if (identical(parent, current)) return(normalizePath(start, winslash = "/", mustWork = FALSE))
+    current <- parent
+  }
+}
+
+project_root <- find_project_root()
+root_path <- function(...) {
+  normalizePath(file.path(project_root, ...), winslash = "/", mustWork = FALSE)
+}
+
+normalize_name <- function(x) {
+  x |>
+    iconv(from = "", to = "ASCII//TRANSLIT") |>
+    tolower() |>
+    gsub("[^a-z0-9]", "", x = _)
+}
+```
+
+## Syfte
+
+Denna rapport sammanstaller medlemsnytta, bidragsnivaer och geografisk narvaro for att visa varfor Simrishamns Karateklubb bor prioriteras for ett nytt dojo.
+
+## Reproducerbar process
+
+Rapporten bygger pa en pipeline i `R/run_pipeline.R`:
+
+1. Inlasning och validering av källdata.
+2. Transformering till nyckeltal per capita.
+3. Geokodning (valfritt steg styrt av `RUN_GEOCODING=true`).
+4. Generering av diagram och kartunderlag.
+
+```{r}
+#| echo: false
+validation_path <- root_path("data", "processed", "validation_log.csv")
+if (file.exists(validation_path)) {
+  validation_log <- read_csv(validation_path, show_col_types = FALSE)
+  kable(validation_log, caption = "Valideringslogg fran senaste korning")
+} else {
+  cat("Valideringslogg saknas. Kor `source(\"R/run_pipeline.R\")` for att skapa den.")
+}
+```
+
+## Transparens och beslut
+
+```{r}
+#| echo: false
+decision_path <- root_path("config", "decision_log.csv")
+if (file.exists(decision_path)) {
+  decisions <- read_csv(decision_path, show_col_types = FALSE)
+  kable(decisions, caption = "Beslutslogg for metodval i denna rapport")
+} else {
+  cat("Beslutslogg saknas: `config/decision_log.csv`.")
+}
+```
+
+```{r}
+#| echo: false
+sources <- tibble::tibble(
+  datakalla = c(
+    "dojo_mm_2024.xlsx",
+    "driftbidrag_2023_2024.xlsx",
+    "befolkning_skane.csv",
+    "foreningsadresser_simrishamn_full.csv"
+  ),
+  path = c(
+    root_path("data", "raw", "dojo_mm_2024.xlsx"),
+    root_path("data", "raw", "driftbidrag_2023_2024.xlsx"),
+    root_path("data", "raw", "befolkning_skane.csv"),
+    root_path("data", "raw", "foreningsadresser_simrishamn_full.csv")
+  )
+) |>
+  mutate(
+    exists = file.exists(path),
+    modified = ifelse(exists, as.character(file.info(path)$mtime), NA_character_),
+    bytes = ifelse(exists, as.character(file.info(path)$size), NA_character_)
+  )
+
+kable(sources, caption = "Datakallor som rapporten bygger pa")
+```
+
+## Nyckeltal per capita
+
+```{r}
+#| echo: false
+percapita_path <- root_path("data", "processed", "percapita_metrics.csv")
+if (file.exists(percapita_path)) {
+  percapita <- read_csv(percapita_path, show_col_types = FALSE)
+  kable(head(percapita, 10), caption = "Topp 10 kommuner efter medlemmar per 10 000 invanare")
+} else {
+  cat("Filen `data/processed/percapita_metrics.csv` saknas.")
+}
+```
+
+```{r}
+#| echo: false
+if (exists("percapita")) {
+  percapita_plot <- percapita %>%
+    mutate(kommun_label = str_wrap(kommun_namn, width = 18))
+
+  ggplot(percapita_plot, aes(x = reorder(kommun_label, medlemmar_per_10000), y = medlemmar_per_10000)) +
+    geom_col(fill = "#1f78b4") +
+    coord_flip() +
+    labs(
+      title = "Karate-medlemmar per 10 000 invanare",
+      x = "Kommun",
+      y = "Medlemmar per 10 000 invanare"
+    ) +
+    theme_minimal(base_size = 12) +
+    theme(axis.text.y = element_text(size = 11))
+} else {
+  cat("Diagram saknas: kor pipeline for att skapa percapita-data.")
+}
+```
+
+```{r}
+#| echo: false
+if (exists("percapita")) {
+  percapita_plot <- percapita %>%
+    mutate(kommun_label = str_wrap(kommun_namn, width = 18))
+
+  ggplot(percapita_plot, aes(x = reorder(kommun_label, lokstod_per_10000), y = lokstod_per_10000)) +
+    geom_col(fill = "#33a02c") +
+    coord_flip() +
+    labs(
+      title = "Lokalt stod per 10 000 invanare",
+      x = "Kommun",
+      y = "Lokalt stod (kr) per 10 000 invanare"
+    ) +
+    theme_minimal(base_size = 12) +
+    theme(axis.text.y = element_text(size = 11))
+} else {
+  cat("Diagram saknas: kor pipeline for att skapa percapita-data.")
+}
+```
+
+## Kommunens bidragsbild
+
+```{r}
+#| echo: false
+bidrag_path <- root_path("data", "processed", "driftbidrag_long.csv")
+if (file.exists(bidrag_path)) {
+  bidrag_raw <- read_csv(bidrag_path, show_col_types = FALSE) %>%
+    pivot_wider(names_from = bidragsar, values_from = belopp) %>%
+    mutate(
+      missing_2023 = is.na(`2023`),
+      missing_2024 = is.na(`2024`)
+    )
+
+  missing_rows <- bidrag_raw %>%
+    filter(missing_2023 | missing_2024) %>%
+    transmute(
+      kund,
+      `2023` = `2023`,
+      `2024` = `2024`,
+      missing_info = case_when(
+        missing_2023 & missing_2024 ~ "Saknar bade 2023 och 2024",
+        missing_2023 ~ "Saknar 2023",
+        missing_2024 ~ "Saknar 2024",
+        TRUE ~ "Ingen"
+      )
+    )
+
+  bidrag_change <- bidrag_raw %>%
+    mutate(
+      `2023` = coalesce(`2023`, 0),
+      `2024` = coalesce(`2024`, 0),
+      diff = `2024` - `2023`,
+      pct_change = if_else(`2023` > 0, (diff / `2023`) * 100, NA_real_),
+      trend = case_when(
+        is.na(pct_change) ~ "Ingen bas (2023=0)",
+        pct_change > 0 ~ "Positiv",
+        pct_change < 0 ~ "Negativ",
+        TRUE ~ "Oförandrad"
+      ),
+      kund_label = str_wrap(kund, width = 30),
+      tooltip = paste0(
+        "<b>", kund, "</b><br/>",
+        "2023: ", scales::comma(`2023`, accuracy = 1), " kr<br/>",
+        "2024: ", scales::comma(`2024`, accuracy = 1), " kr<br/>",
+        "Skillnad: ", scales::comma(diff, accuracy = 1), " kr<br/>",
+        "Procent: ", ifelse(is.na(pct_change), "NA (2023=0)", paste0(round(pct_change, 1), "%"))
+      )
+    ) %>%
+    arrange(pct_change)
+
+  if (nrow(missing_rows) > 0) {
+    kable(
+      missing_rows,
+      caption = "Rader med missing values i bidragsunderlaget (fore imputering)"
+    )
+  } else {
+    cat("Inga missing values hittades i bidragsunderlaget.")
+  }
+
+  if (requireNamespace("plotly", quietly = TRUE)) {
+    bidrag_long_plot <- bidrag_change %>%
+      select(kund, kund_label, `2023`, `2024`, diff, pct_change, trend) %>%
+      mutate(
+        pct_label = if_else(is.na(pct_change), "NA (2023=0)", paste0(round(pct_change, 1), "%")),
+        trend_color = case_when(
+          trend == "Positiv" ~ "#1a9850",
+          trend == "Negativ" ~ "#d73027",
+          TRUE ~ "#4d4d4d"
+        ),
+        cd_2023 = round(`2023`, 0),
+        cd_2024 = round(`2024`, 0),
+        cd_diff = round(diff, 0),
+        cd_pct = pct_label,
+        cd_color = trend_color,
+        hover_html = paste0(
+          "<b>", kund, "</b><br>",
+          "2023: ", scales::comma(cd_2023), " kr<br>",
+          "2024: ", scales::comma(cd_2024), " kr<br>",
+          "Skillnad: ", scales::comma(cd_diff), " kr<br>",
+          "Forandring: ", cd_pct
+        )
+      ) %>%
+      pivot_longer(cols = c(`2023`, `2024`), names_to = "bidragsar", values_to = "belopp") %>%
+      mutate(
+        kund_label = reorder(kund_label, belopp, FUN = max)
+      )
+
+    plot_height <- max(900, n_distinct(bidrag_long_plot$kund) * 30)
+
+    plotly::plot_ly(
+      data = bidrag_long_plot,
+      x = ~belopp,
+      y = ~kund_label,
+      type = "bar",
+      height = plot_height,
+      orientation = "h",
+      color = ~bidragsar,
+      colors = c("2023" = "#1f78b4", "2024" = "#33a02c"),
+      text = ~hover_html,
+      hoverinfo = "text"
+    ) %>%
+      plotly::layout(
+        barmode = "group",
+        bargap = 0.35,
+        title = list(text = "Bidrag per forening 2023-2024 (interaktiv)"),
+        xaxis = list(title = "Belopp (kr)"),
+        yaxis = list(title = "", automargin = TRUE, tickfont = list(size = 16)),
+        legend = list(title = list(text = "Ar")),
+        hoverlabel = list(
+          bgcolor = "#76c66b",
+          bordercolor = "#2d2d2d",
+          font = list(color = "#000000", size = 14)
+        )
+      )
+  } else {
+    ggplot(
+      bidrag_change,
+      aes(x = reorder(kund_label, pct_change, na.rm = TRUE), y = pct_change, fill = trend)
+    ) +
+      geom_col(width = 0.7) +
+      coord_flip() +
+      scale_fill_manual(
+        values = c(
+          "Positiv" = "#1a9850",
+          "Negativ" = "#d73027",
+          "Oförandrad" = "#808080",
+          "Ingen bas (2023=0)" = "#4575b4"
+        )
+      ) +
+      labs(
+        title = "Procentuell forandring i bidrag 2023-2024",
+        subtitle = "Installera paketet `plotly` for interaktiv 2023-2024-jamforelse med färgad hover",
+        x = NULL,
+        y = "Forandring (%)",
+        fill = "Trend"
+      ) +
+      theme_minimal(base_size = 12) +
+      theme(axis.text.y = element_text(size = 10))
+  }
+} else {
+  cat("Diagram saknas: kor pipeline for att skapa bidragsdata.")
+}
+```
+
+## Geografisk narvaro
+
+```{r}
+#| echo: false
+geo_path <- root_path("data", "processed", "foreningsadresser_simrishamn_geocoded.csv")
+if (file.exists(geo_path)) {
+  geo_all <- read_csv(geo_path, show_col_types = FALSE)
+  geo <- geo_all %>%
+    filter(!is.na(x_sweref99tm), !is.na(y_sweref99tm))
+
+  raw_clubs_path <- root_path("data", "raw", "foreningsadresser_simrishamn_full.csv")
+  raw_clubs <- if (file.exists(raw_clubs_path)) {
+    x <- read_csv(raw_clubs_path, locale = locale(encoding = "latin1"), show_col_types = FALSE)
+    names(x) <- c("forening", "adress", "kalla", "status")
+    x
+  } else {
+    tibble::tibble(forening = character())
+  }
+
+  coverage <- tibble::tibble(
+    metric = c("Totalt antal klubbar i källfil", "Klubbar med koordinater", "Klubbar utan koordinater"),
+    value = c(nrow(raw_clubs), nrow(geo), nrow(raw_clubs) - nrow(geo))
+  )
+  kable(coverage, caption = "Karttackning")
+
+  raw_norm <- raw_clubs %>%
+    mutate(forening_key = normalize_name(forening)) %>%
+    distinct(forening, forening_key)
+  geo_norm <- geo %>%
+    mutate(forening_key = normalize_name(forening)) %>%
+    distinct(forening, forening_key)
+  not_in_map <- anti_join(raw_norm, geo_norm, by = "forening_key")
+
+  if (nrow(not_in_map) > 0) {
+    kable(not_in_map, caption = "Klubbar som saknas i kartan")
+  } else {
+    cat("Samtliga klubbar i källfilen finns med i kartans punktlager.\n\n")
+  }
+
+  if ("geocode_quality" %in% names(geo_all)) {
+    quality_summary <- geo_all %>%
+      count(geocode_quality, sort = TRUE, name = "antal") %>%
+      mutate(andel_procent = round((antal / sum(antal)) * 100, 1))
+    kable(quality_summary, caption = "Kvalitetsklassning av geokodning")
+  } else {
+    cat("Kvalitetsklassning saknas i data. Kor pipeline igen.\n\n")
+  }
+
+  if (nrow(geo) > 0) {
+    geo_plot <- geo %>%
+      group_by(x_sweref99tm, y_sweref99tm) %>%
+      mutate(
+        n_same_point = n(),
+        point_idx = row_number(),
+        displaced = geocode_quality == "low" & n_same_point > 1,
+        angle = if_else(n_same_point > 1, 2 * pi * (point_idx - 1) / n_same_point, 0),
+        radius_m = if_else(displaced, 120, 0),
+        x_plot = x_sweref99tm + radius_m * cos(angle),
+        y_plot = y_sweref99tm + radius_m * sin(angle)
+      ) %>%
+      ungroup()
+
+    geo_sf <- geo_plot %>%
+      st_as_sf(coords = c("x_plot", "y_plot"), crs = 3006, remove = FALSE) %>%
+      st_transform(4326)
+
+    geo_sf <- geo_sf %>%
+      mutate(
+        hover_text = paste0(forening, " | status: ", status),
+        popup_text = paste0(
+          "<b>", forening, "</b><br/>",
+          "Adress: ", coalesce(adress, "-"), "<br/>",
+          "Geo-adress: ", coalesce(geoadress, "-"), "<br/>",
+          "Stad: ", coalesce(city, "-"), "<br/>",
+          "Postnr: ", coalesce(postal, "-"), "<br/>",
+          "Score: ", ifelse(is.na(score), "-", round(score, 1)), "<br/>",
+          "Kvalitet: ", coalesce(geocode_quality, "-"), "<br/>",
+          "Motivering: ", coalesce(geocode_quality_reason, "-"), "<br/>",
+          "Punkt justerad: ", ifelse(displaced, "Ja (", "Nej"),
+          ifelse(displaced, paste0(radius_m, " m)"), ""), "<br/>",
+          "Status: ", coalesce(status, "-")
+        )
+      )
+
+    if (requireNamespace("mapview", quietly = TRUE)) {
+      mapview::mapview(
+        geo_sf,
+        zcol = "geocode_quality",
+        cex = 6,
+        layer.name = "Klubbar",
+        label = geo_sf$hover_text,
+        popup = geo_sf$popup_text
+      )
+    } else {
+      cat("Installera paketet `mapview` for interaktiv karta med hover och popup.")
+    }
+  } else {
+    cat("Kartutskrift saknas. Satt `RUN_GEOCODING=true` och kor pipeline for geokodning.")
+  }
+} else {
+  cat("Kartutskrift saknas. Satt `RUN_GEOCODING=true` och kor pipeline for geokodning.")
+}
+```
+
+## Preliminara slutsatser
+
+- Klubben verkar i en kommunal kontext dar per-capita jamforelser kan visa under- eller overstod.
+- Bidragshistorik visar hur foreningsstod fordelats, vilket ger underlag for en rimlig dojo-investering.
+- Geografiska data visar narvaro och tillganglighet for invanare.
+
+## Fortsatt process
+
+Denna rapport ar avsedd att vidareutvecklas iterativt. Nasta steg:
+
+1. Validera manuella overrides i `config/manual_overrides.csv`.
+2. Komplettera med lokalbehov: traingstider, vantelista, kapacitetsbrist.
+3. Lagg till scenarioanalys for kommunens investeringsalternativ.

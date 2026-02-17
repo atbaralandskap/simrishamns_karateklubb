@@ -1,0 +1,10 @@
+.Rproj.user
+.Rhistory
+.RData
+.Ruserdata
+/.quarto/
+/outputs/report/
+/outputs/figures/
+/data/processed/
+
+**/*.quarto_ipynb

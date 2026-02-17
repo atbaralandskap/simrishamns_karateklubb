@@ -1,0 +1,12 @@
+project:
+  municipality: "Simrishamn"
+  region: "Skane"
+
+paths:
+  raw_dir: "data/raw"
+  processed_dir: "data/processed"
+  figures_dir: "outputs/figures"
+
+geocoding:
+  enabled_env_var: "RUN_GEOCODING"
+  provider: "arcgis"
