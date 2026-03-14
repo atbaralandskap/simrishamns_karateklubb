@@ -1,0 +1,23 @@
+metric_id,label,value_num,value_text,unit,source_file
+members_2024,Medlemmar 2024,78,78,medlemmar,data/raw/google_drive/Dojo/Dojo mm 2024.xlsx
+population_reference,Befolkning i kommunreferens,18890,18890,invånare,data/raw/google_drive/Dojo/Dojo mm 2024.xlsx
+members_per_10000,Medlemmar per 10 000 invånare,41.3,41.3,per 10 000 invånare,data/raw/google_drive/Dojo/Dojo mm 2024.xlsx
+rank_members_per_10000,Placering i Skånebenchmark,3,3 av 33,placering,data/raw/google_drive/Dojo/Dojo mm 2024.xlsx
+benchmark_clubs,Antal benchmarkklubbar,33,33,antal klubbar,data/raw/google_drive/Dojo/Dojo mm 2024.xlsx
+own_dojo_status,Tillgång till egen dojo,NA,Nej,ja/nej,data/raw/google_drive/Dojo/Dojo mm 2024.xlsx
+state_lok_2023,Statligt LOK-stöd 2023,16545,16545,kronor,data/raw/google_drive/Dojo/LOK 2023 och 2024 - Ifylld av Simrishamns kommun.xls
+state_lok_2024,Statligt LOK-stöd 2024,21395,21395,kronor,data/raw/google_drive/Dojo/LOK 2023 och 2024 - Ifylld av Simrishamns kommun.xls
+state_lok_change_kr,Förändring statligt LOK-stöd,4850,4850,kronor,data/raw/google_drive/Dojo/LOK 2023 och 2024 - Ifylld av Simrishamns kommun.xls
+state_lok_change_pct,Förändring statligt LOK-stöd (%),29.3,29.3%,procent,data/raw/google_drive/Dojo/LOK 2023 och 2024 - Ifylld av Simrishamns kommun.xls
+municipal_lok_2023,Kommunalt LOK-stöd 2023,16239.5,16239.5,kronor,data/raw/google_drive/Dojo/LOK 2023 och 2024 - Ifylld av Simrishamns kommun.xls
+municipal_lok_2024,Kommunalt LOK-stöd 2024,18866,18866,kronor,data/raw/google_drive/Dojo/LOK 2023 och 2024 - Ifylld av Simrishamns kommun.xls
+municipal_lok_change_kr,Förändring kommunalt LOK-stöd,2626.5,2626.5,kronor,data/raw/google_drive/Dojo/LOK 2023 och 2024 - Ifylld av Simrishamns kommun.xls
+municipal_lok_change_pct,Förändring kommunalt LOK-stöd (%),16.2,16.2%,procent,data/raw/google_drive/Dojo/LOK 2023 och 2024 - Ifylld av Simrishamns kommun.xls
+benchmark_with_dojo_access,Benchmarkklubbar med dojoåtkomst,17,17,antal klubbar,data/raw/google_drive/Dojo/Dojo mm 2024.xlsx
+benchmark_without_dojo,Benchmarkklubbar utan egen dojo,16,16,antal klubbar,data/raw/google_drive/Dojo/Dojo mm 2024.xlsx
+avg_members_with_dojo_access,Snittmedlemmar med dojoåtkomst,115.2,115.2,medlemmar,data/raw/google_drive/Dojo/Dojo mm 2024.xlsx
+avg_members_without_dojo,Snittmedlemmar utan egen dojo,64.1,64.1,medlemmar,data/raw/google_drive/Dojo/Dojo mm 2024.xlsx
+driftbidrag_hits_2023,Träffar i driftbidrag 2023,0,0,antal rader,data/raw/google_drive/Dojo/driftbidrag 2023 och 2024.xlsx
+driftbidrag_hits_2024,Träffar i driftbidrag 2024,0,0,antal rader,data/raw/google_drive/Dojo/driftbidrag 2023 och 2024.xlsx
+driftbidrag_recipients_2024,Mottagare av driftbidrag 2024,36,36,antal mottagare,data/raw/google_drive/Dojo/driftbidrag 2023 och 2024.xlsx
+driftbidrag_total_2024,Total driftbidragssumma 2024,925568,925568,kronor,data/raw/google_drive/Dojo/driftbidrag 2023 och 2024.xlsx

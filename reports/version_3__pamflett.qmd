@@ -1,0 +1,126 @@
+---
+title: "Simrishamns Karateklubb behöver en långsiktig lokal"
+subtitle: "Ett kort underlag till politiker i Simrishamns kommun"
+author: "Simrishamns Karateklubb"
+date: today
+lang: sv
+format:
+  html:
+    toc: false
+    number-sections: false
+    css: pamphlet_print.css
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+suppressPackageStartupMessages({
+  library(readr)
+  library(dplyr)
+  library(knitr)
+  library(scales)
+})
+
+metrics <- read_csv("data/features/dojo_advocacy_brief_metrics_v1.csv", show_col_types = FALSE)
+kolada <- read_csv("data/features/kolada_context_metrics_v1.csv", show_col_types = FALSE)
+
+metric_num <- function(id) {
+  metrics %>% filter(metric_id == id) %>% pull(value_num) %>% .[[1]]
+}
+
+metric_text <- function(id) {
+  metrics %>% filter(metric_id == id) %>% pull(value_text) %>% .[[1]]
+}
+
+kolada_value <- function(id) {
+  kolada %>% filter(nyckeltalsid == id) %>% pull(latest_value) %>% .[[1]]
+}
+
+fmt <- label_number(big.mark = " ", decimal.mark = ",")
+```
+
+::: {.lead}
+Simrishamns Karateklubb är redan en etablerad barn- och ungdomsförening i kommunen. Frågan är inte om verksamheten finns. Frågan är om kommunen vill ge den rimliga förutsättningar att fortsätta växa.
+:::
+
+## Därför angår frågan kommunen
+
+Karateklubben bedriver redan dokumenterad verksamhet för barn och unga i Simrishamn. Klubben syns i både statligt och kommunalt aktivitetsstöd, har vuxit i aktivitet mellan 2023 och 2024 och ligger högt i benchmarkunderlaget för Skåne, trots att den saknar egen dojo. Det här är inte en förening som ber om stöd för att starta. Det här är en förening som redan levererar och behöver en långsiktig lösning.  
+Källor: `Dojo mm 2024.xlsx`, `LOK 2023 och 2024 - Ifylld av Simrishamns kommun.xls`.
+
+::: {.fact-box}
+**Fyra fakta**
+
+<div class="fact-line">`r fmt(metric_num("members_2024"))` medlemmar 2024.</div>
+<div class="fact-line">`r metric_text("rank_members_per_10000")` i benchmarkunderlaget, utan egen dojo.</div>
+<div class="fact-line">Statligt LOK-stöd ökade från `r fmt(metric_num("state_lok_2023"))` kr till `r fmt(metric_num("state_lok_2024"))` kr mellan 2023 och 2024.</div>
+<div class="fact-line">Kommunalt LOK-stöd ökade från `r fmt(metric_num("municipal_lok_2023"))` kr till `r fmt(metric_num("municipal_lok_2024"))` kr mellan 2023 och 2024.</div>
+:::
+
+## Vad det betyder i praktiken
+
+När en förening redan når barn och unga, redan får aktivitetsstöd och redan visar växande verksamhet, då handlar lokalfrågan inte om lyx. Då handlar den om kvalitet, kontinuitet och framtid.
+
+Det lokala underlaget visar också att klubben inte återfinns i det driftbidragsunderlag som finns för 2023 och 2024. Vi ska vara försiktiga med tolkningen: filen säger inte varför. Men den visar att klubben syns tydligt i aktivitetsstödet, medan den inte syns i det lokalrelaterade stödunderlaget. Det är rimligt att beskriva detta som ett möjligt stödglapp.  
+Källor: `LOK 2023 och 2024 - Ifylld av Simrishamns kommun.xls`, `driftbidrag 2023 och 2024.xlsx`.
+
+## Varför ett dojo är en kommunal fråga
+
+Kommunens egna regler för lokalt aktivitetsstöd gäller bidragsberättigad verksamhet i Simrishamns kommun för barn och unga 7-25 år. Kommunens budget 2025 talar samtidigt om satsningar på barn och unga och om ett varierat och rikt utbud inom kultur och fritid. Karateklubbens fråga ligger alltså mitt i det som kommunen själv säger sig vilja prioritera.  
+Källor: `Kommunens regler för LOK stöd.docx`, `Simrishamns kommuns budget 2025.pdf`.
+
+Kolada-materialet bör användas försiktigt, men det ger ändå ett relevant kommunperspektiv. Simrishamn redovisar `r fmt(kolada_value("U09708"))` idrottshallar totalt och en fritidskostnad på `r fmt(kolada_value("N09102"))` kr per invånare år 2024. Det visar att frågan om fritidsresurser och anläggningar redan är en del av kommunens ordinarie ansvar. Det säger däremot inte i sig något om karateklubbens specifika lokalbehov, och därför används Kolada här bara som bakgrund.  
+Källa: `Kolada rapport.xlsx`.
+
+## Vad kommunen vinner
+
+- En redan fungerande barn- och ungdomsverksamhet får bättre förutsättningar.
+- Fler barn och unga kan möta en trygg, organiserad och ledarledd fritid.
+- Klubben får en stabilare grund för fortsatt tillväxt i stället för att bromsas av lokalsituationen.
+- Kommunen visar i praktiken att man menar allvar med ambitionen att stödja föreningslivet.
+
+## Vår uppmaning till politiken
+
+::: {.ask-box}
+**Vi ber Simrishamns kommun att inleda en konkret process för en långsiktig dojolösning för Simrishamns Karateklubb.**
+
+Det kan handla om:
+
+- en ny lokal,
+- en ombyggd befintlig lokal,
+- eller en annan permanent lösning som fungerar för verksamheten över tid.
+
+Poängen är inte exakt vilken modell kommunen väljer. Poängen är att frågan nu bör flyttas från tillfälliga lösningar till ett faktiskt politiskt ställningstagande.
+:::
+
+## Kort källförteckning
+
+```{r}
+kable(
+  tibble::tibble(
+    Material = c(
+      "Dojo mm 2024.xlsx",
+      "LOK 2023 och 2024 - Ifylld av Simrishamns kommun.xls",
+      "driftbidrag 2023 och 2024.xlsx",
+      "Kommunens regler för LOK stöd.docx",
+      "Simrishamns kommuns budget 2025.pdf",
+      "Kolada rapport.xlsx"
+    ),
+    Roll = c(
+      "Medlemmar, benchmark, uppgift om egen dojo",
+      "Statligt och kommunalt aktivitetsstöd 2023-2024",
+      "Kontroll av om klubben syns i driftbidragsunderlaget",
+      "Kommunens kriterier för lokalt aktivitetsstöd",
+      "Kommunal policykontext om barn och unga samt kultur och fritid",
+      "Försiktig kommunbakgrund om fritidsresurser och idrottshallar"
+    )
+  ),
+  caption = "Material som använts i denna pamflett"
+)
+```
+
+::: {.small}
+Fullständigt granskningsunderlag finns i projektets längre rapportversion. Denna text är avsedd som ett kort politiskt handout-underlag.
+:::

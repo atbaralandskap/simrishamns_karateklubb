@@ -1,0 +1,225 @@
+---
+title: "Granskad rapport: Simrishamns Karateklubb, kommunnytta och lokalbehov"
+author: "Simrishamns Karateklubb"
+date: today
+lang: sv
+format:
+  html:
+    toc: true
+    code-fold: false
+    number-sections: true
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+suppressPackageStartupMessages({
+  library(readr)
+  library(dplyr)
+  library(knitr)
+  library(scales)
+})
+
+metrics <- read_csv("data/features/dojo_advocacy_brief_metrics_v1.csv", show_col_types = FALSE)
+benchmark_top <- read_csv("data/features/dojo_advocacy_brief_benchmark_top_v1.csv", show_col_types = FALSE)
+benchmark_summary <- read_csv("data/features/dojo_advocacy_brief_benchmark_summary_v1.csv", show_col_types = FALSE)
+drift_context <- read_csv("data/features/dojo_advocacy_brief_driftbidrag_context_v1.csv", show_col_types = FALSE)
+local_sources <- read_csv("data/features/dojo_advocacy_local_sources_v1.csv", show_col_types = FALSE)
+external_sources <- read_csv("data/features/dojo_advocacy_external_sources_v1.csv", show_col_types = FALSE)
+review_findings <- read_csv("data/features/dojo_advocacy_review_findings_v1.csv", show_col_types = FALSE)
+claim_register <- read_csv("data/features/dojo_advocacy_claim_register_v1.csv", show_col_types = FALSE)
+
+metric_num <- function(id) {
+  metrics %>% filter(metric_id == id) %>% pull(value_num) %>% .[[1]]
+}
+
+fmt_int <- label_number(big.mark = " ", decimal.mark = ",", accuracy = 1)
+
+key_facts <- tibble::tibble(
+  nyckeltal = c(
+    "Medlemmar 2024",
+    "Medlemmar per 10 000 invånare",
+    "Placering i benchmark",
+    "Egen dojo i benchmarkfil",
+    "Statligt LOK-stöd 2023",
+    "Statligt LOK-stöd 2024",
+    "Kommunalt LOK-stöd 2023",
+    "Kommunalt LOK-stöd 2024",
+    "Träffar i driftbidrag 2023",
+    "Träffar i driftbidrag 2024"
+  ),
+  värde = c(
+    fmt_int(metric_num("members_2024")),
+    fmt_int(metric_num("members_per_10000")),
+    metrics %>% filter(metric_id == "rank_members_per_10000") %>% pull(value_text) %>% .[[1]],
+    metrics %>% filter(metric_id == "own_dojo_status") %>% pull(value_text) %>% .[[1]],
+    paste0(fmt_int(metric_num("state_lok_2023")), " kr"),
+    paste0(fmt_int(metric_num("state_lok_2024")), " kr"),
+    paste0(fmt_int(metric_num("municipal_lok_2023")), " kr"),
+    paste0(fmt_int(metric_num("municipal_lok_2024")), " kr"),
+    fmt_int(metric_num("driftbidrag_hits_2023")),
+    fmt_int(metric_num("driftbidrag_hits_2024"))
+  ),
+  huvudkälla = c("D1", "D1", "D1", "D1", "D2", "D2", "D2", "D2", "D3", "D3")
+)
+```
+
+## Sammanfattande bedömning
+
+Den tidigare kortversionen av rapporten gick i rätt riktning, men den blandade ibland direkta observationer med tolkningar. Den här versionen är därför skriven som en granskad rapport: varje huvudpåstående märks upp med käll-ID och sådant som bara är en rimlig tolkning markeras uttryckligen som tolkning.
+
+Den säkraste kärnan i underlaget är följande:
+
+- Simrishamns Karateklubb redovisas med 78 medlemmar 2024, 41,3 medlemmar per 10 000 invånare och placering 3 av 33 i benchmarkunderlaget. Klubben saknar egen dojo i samma fil. [D1]
+- Klubben finns i både statligt och kommunalt LOK-stöd 2023 och 2024, och båda stöden ökar mellan åren. [D2]
+- Klubben återfinns inte i det driftbidragsunderlag som finns i projektet för 2023 eller 2024. [D3]
+- Kommunens egna regler för lokalt aktivitetsstöd beskriver stöd till verksamhet i Simrishamns kommun för barn och unga 7-25 år. [D4]
+
+Det räcker för att argumentera för att klubben redan bedriver dokumenterad, kommunalt relevant ungdomsverksamhet. Det räcker däremot inte för att påstå att kommunen redan beslutat om ett dojo eller att klubben formellt nekats lokalt stöd. Det senare vore att gå längre än materialet tillåter. [D3][D5]
+
+## Granskningsfynd
+
+```{r}
+kable(
+  review_findings,
+  col.names = c("ID", "Nivå", "Område", "Tidigare formulering", "Granskarens bedömning", "Åtgärd i denna version"),
+  caption = "Granskarens viktigaste invändningar mot den tidigare kortversionen"
+)
+```
+
+Tabellen ovan är central för hur denna version är skriven. Framför allt har tre saker stramats upp:
+
+- Driftbidrag används nu bara för att visa frånvaro i filen, inte för att tillskriva alla mottagare ett visst ägande av anläggningar. [D3]
+- Benchmarken används som samband, inte som bevis för att en dojo automatiskt skapar fler medlemmar. [D1]
+- Kommunbudgeten används som policykontext, inte som bevis för finansiering av ett konkret dojo. [D5]
+
+## Vad det lokala materialet visar direkt
+
+### Kärnfakta
+
+```{r}
+kable(
+  key_facts,
+  col.names = c("Nyckeltal", "Värde", "Huvudkälla"),
+  caption = "Kärnfakta som kan beläggas direkt i det lokala materialet"
+)
+```
+
+Detta är den mest robusta delen av argumentet. Den visar att klubben inte är hypotetisk eller vilande, utan tydligt synlig i både benchmarkdata och kommunens aktivitetsstödsunderlag. [D1][D2]
+
+### 1. Klubbens storlek och position i benchmarkunderlaget
+
+I benchmarkfilen `Dojo mm 2024.xlsx` redovisas Simrishamns Karateklubb med 78 medlemmar och 41,3 medlemmar per 10 000 invånare. Det placerar klubben på plats 3 av 33 i underlaget. Samma fil markerar att klubben saknar egen dojo. [D1]
+
+Detta är ett starkt argument därför att två saker kan sägas samtidigt utan övertolkning:
+
+- klubben har en mätbar omfattning i relation till kommunens befolkning, och
+- klubben når denna nivå utan tillgång till egen dojo. [D1]
+
+```{r}
+kable(
+  benchmark_top,
+  col.names = c("Placering", "Förening", "Dojoläge", "Kod", "Medlemmar", "Befolkning", "Medlemmar per 10 000", "LOK-stöd"),
+  caption = "Topp 10 i benchmarkunderlaget efter medlemmar per 10 000 invånare"
+)
+```
+
+### 2. Dokumenterad aktivitet som kommunen redan stödjer
+
+I kommunen ifyllda LOK-sammanställningen finns Simrishamns Karateklubb med både statligt och kommunalt LOK-stöd för 2023 och 2024. Statligt LOK-stöd ökar från 16 545 kr till 21 395 kr. Kommunalt LOK-stöd ökar från 16 239,5 kr till 18 866 kr. [D2]
+
+Det är viktigt eftersom kommunens egna regler anger att lokalt aktivitetsstöd gäller bidragsberättigad verksamhet i Simrishamns kommun för barn och unga 7-25 år. Rapporten behöver därför inte påstå att klubben "nog" har ungdomsverksamhet; det följer redan av att klubben finns i detta system. [D2][D4]
+
+### 3. Frånvaro i driftbidragsunderlaget
+
+I driftbidragsfilen för 2023 och 2024 återfinns inte Simrishamns Karateklubb i någon rad. Samtidigt innehåller 2024 års fil 36 mottagare med en total utbetalning på 925 568 kr. [D3]
+
+Detta räcker för att säga att klubben inte syns i det driftbidragsunderlag som finns i projektet. Det räcker inte för att säga varför. Rapporten kan alltså tala om ett möjligt stödglapp, men inte om ett fastställt avslag eller en fastställd orättvisa. [D3]
+
+```{r}
+kable(
+  drift_context,
+  col.names = c("Placering 2024", "Mottagare", "Belopp (kr)"),
+  caption = "Största mottagare i driftbidragsunderlaget 2024"
+)
+```
+
+### 4. Kommunal policykontext
+
+Kommunens regler för lokalt aktivitetsstöd anger att stödet gäller bidragsberättigad verksamhet i Simrishamns kommun för barn och unga 7-25 år. Kommunens budget 2025 innehåller samtidigt skrivningar om satsningar på barn och unga och om ett varierat och rikt utbud inom kultur och fritid. [D4][D5]
+
+Detta ska läsas som policykontext, inte som bevis för att kommunen redan avsatt medel till ett dojo. Men det är relevant för att visa att klubbens verksamhet ligger inom områden som kommunen själv beskriver som viktiga. [D4][D5]
+
+## Vad materialet tillåter oss att tolka
+
+Det finns två tolkningar som är rimliga att använda, så länge de märks just som tolkningar.
+
+För det första kan man tala om ett möjligt stödglapp. Klubben har dokumenterad aktivitet, dokumenterat LOK-stöd och dokumenterad frånvaro i driftbidragsfilen. Tillsammans gör detta det rimligt att beskriva situationen som att kommunen i dag stöder aktivitet men att klubbens lokalsituation inte syns i samma stödstruktur. [D2][D3][D4]
+
+För det andra kan benchmarken användas för att visa ett samband mellan dojoåtkomst och större verksamhet i materialet. I benchmarkfilen har klubbar med dojoåtkomst i snitt 115,2 medlemmar, medan klubbar utan egen dojo i snitt har 64,1. Det är ett samband, inte ett orsakssamband, men det är ändå relevant när kommunen ska bedöma om en mer ändamålsenlig lokal kan vara ett rimligt utvecklingssteg för en redan aktiv förening. [D1]
+
+```{r}
+kable(
+  benchmark_summary,
+  col.names = c("Dojoläge", "Antal klubbar", "Snittmedlemmar", "Medianmedlemmar", "Snitt LOK-stöd", "Median LOK-stöd", "Snitt medlemmar per 10 000"),
+  caption = "Sammanfattning av benchmarkunderlaget uppdelat efter dojoåtkomst"
+)
+```
+
+## Påståenderegister
+
+```{r}
+kable(
+  claim_register,
+  col.names = c("ID", "Typ", "Påstående", "Källor", "Kan användas i huvudrapporten"),
+  caption = "Register över huvudpåståenden och hur de ska klassas"
+)
+```
+
+Det här registret är tänkt som ett arbetsredskap. Om klubben senare vill göra en kortare politisk version eller ett följebrev till kommunen kan man hämta formuleringar härifrån och vara tydlig med vilka som är direkta observationer och vilka som är tolkningar.
+
+## Externt material: innehåll och relevans
+
+Användarens externa material är inte oviktigt, men allt bör inte användas på samma sätt. Vissa källor kan stärka kontexten. Andra behöver mer arbete innan de går att använda alls.
+
+```{r}
+kable(
+  external_sources,
+  col.names = c("ID", "Källa", "URL eller referens", "Vad innehåller den", "Relevans", "Bevisvärde", "Rekommenderad användning"),
+  caption = "Genomgång av externa källor som användaren skickade"
+)
+```
+
+### Bedömning av de externa källorna
+
+Kolada-länken är sannolikt mycket relevant, men den är ännu inte användbar som huvudbevis eftersom den aktuella dynamiska sidan inte gick att extrahera i denna genomgång. Om ni exporterar indikatorlistan eller tar skärmbilder av vilka nyckeltal som faktiskt ingår, kan den bli ett starkt kommunbenchmarkverktyg. [E1]
+
+YouTube-länken kan inte användas ännu, eftersom videons titel och innehåll inte gick att fastställa med säkerhet i denna miljö. Den behöver titel, sammanfattning eller transkript för att kunna granskas. [E2]
+
+Sport & Affärer och Skånesport är relevanta som sekundära källor om hur goda kommunala idrottsförutsättningar beskrivs i offentligheten. De kan stärka retoriken om att kommuner bör skapa bra villkor för föreningslivet, men de ersätter inte lokal data om Simrishamns Karateklubb. [E3][E4]
+
+Karateförbundets rapport om jämlik, jämställd och trygg karate är användbar som stödjande kontext om sportens sociala värden. Den säger däremot inget direkt om Simrishamns Karateklubbs lokalsituation eller medlemsutveckling. [E5]
+
+Österlenmagasinet-bilden är relevant som lokal presskontext. Den kan användas för att visa att klubbens lokalfråga och trångboddhet har formulerats offentligt, men den bör inte bära huvudargumentet på egen hand. [E6]
+
+## Rekommenderad huvudformulering till kommunen
+
+Om rapporten ska användas externt bör huvudargumentet formuleras ungefär så här:
+
+Simrishamns Karateklubb bedriver redan dokumenterad verksamhet för barn och unga i kommunen. Klubben redovisas med 78 medlemmar 2024, 41,3 medlemmar per 10 000 invånare och placering 3 av 33 i benchmarkunderlaget, samtidigt som klubben saknar egen dojo. Klubben finns också i både statligt och kommunalt LOK-stöd 2023 och 2024, vilket visar att verksamheten redan är synlig i kommunens och idrottens stödsystem. [D1][D2][D4]
+
+Det lokala underlaget visar vidare att klubben inte återfinns i driftbidragsfilen för 2023 eller 2024. Därför är det rimligt att beskriva situationen som ett möjligt glapp mellan dokumenterad aktivitet och långsiktig lokalförsörjning. Det är en tolkning, men en försiktig och välgrundad sådan. [D2][D3]
+
+Mot denna bakgrund kan ett nytt dojo eller en annan permanent och ändamålsenlig lösning beskrivas som ett rimligt nästa steg i kommunens stöd till en redan verksam förening. Det påståendet är inte en direkt datapunkt; det är en slutsats som bygger på att klubben redan har dokumenterad omfattning, kommunrelevant ungdomsverksamhet och ett påvisbart lokalrelaterat stödglapp i det tillgängliga materialet. [D1][D2][D3][D4][D5]
+
+## Källregister
+
+```{r}
+kable(
+  local_sources,
+  col.names = c("ID", "Typ", "Källa", "Sökväg", "Vad den styrker", "Kan användas som huvudbevis", "Kommentar"),
+  caption = "Lokala källor och hur de ska användas"
+)
+```

@@ -1,0 +1,157 @@
+---
+title: "Kort underlag: varför Simrishamns Karateklubb bör prioriteras för ett nytt dojo"
+author: "Simrishamns Karateklubb"
+date: today
+lang: sv
+format:
+  html:
+    toc: false
+    code-fold: false
+    number-sections: false
+execute:
+  echo: false
+  warning: false
+  message: false
+---
+
+```{r}
+suppressPackageStartupMessages({
+  library(readr)
+  library(dplyr)
+  library(ggplot2)
+  library(scales)
+  library(knitr)
+})
+
+metrics <- read_csv("data/features/dojo_advocacy_brief_metrics_v1.csv", show_col_types = FALSE)
+benchmark_top <- read_csv("data/features/dojo_advocacy_brief_benchmark_top_v1.csv", show_col_types = FALSE)
+benchmark_summary <- read_csv("data/features/dojo_advocacy_brief_benchmark_summary_v1.csv", show_col_types = FALSE)
+drift_context <- read_csv("data/features/dojo_advocacy_brief_driftbidrag_context_v1.csv", show_col_types = FALSE)
+sources <- read_csv("data/features/dojo_advocacy_brief_sources_v1.csv", show_col_types = FALSE)
+
+metric_num <- function(id) {
+  metrics %>% filter(metric_id == id) %>% pull(value_num) %>% .[[1]]
+}
+
+metric_text <- function(id) {
+  metrics %>% filter(metric_id == id) %>% pull(value_text) %>% .[[1]]
+}
+
+club_name <- "Simrishamns Karateklubb"
+```
+
+## Kort slutsats
+
+Simrishamns Karateklubb är inte en liten vilande förening som ber om extra stöd. Materialet visar tvärtom att klubben redan levererar regelbunden barn- och ungdomsverksamhet i kommunen, får både statligt och kommunalt aktivitetsstöd och gör detta utan egen dojo.
+
+Det gör frågan enkel att formulera: kommunen behöver inte bevisa att verksamheten finns. Den finns redan. Frågan är om kommunen vill ge den en långsiktigt hållbar lokal.
+
+## Fyra fakta som bär argumentet
+
+1. Klubben hade `r metric_text("members_2024")` medlemmar 2024. Det motsvarar `r metric_text("members_per_10000")` medlemmar per 10 000 invånare.
+2. I Skåneunderlaget placerar sig klubben `r metric_text("rank_members_per_10000")` på medlemstäthet, trots att den saknar egen dojo.
+3. Statligt LOK-stöd ökade från `r label_number(big.mark = " ", decimal.mark = ",")(metric_num("state_lok_2023"))` kr 2023 till `r label_number(big.mark = " ", decimal.mark = ",")(metric_num("state_lok_2024"))` kr 2024. Kommunalt LOK-stöd ökade samtidigt från `r label_number(big.mark = " ", decimal.mark = ",")(metric_num("municipal_lok_2023"))` kr till `r label_number(big.mark = " ", decimal.mark = ",")(metric_num("municipal_lok_2024"))` kr.
+4. Klubben återfinns inte i driftbidragsutbetalningarna för 2023 eller 2024, medan kommunen samtidigt betalar driftbidrag till ett stort antal föreningar med egna anläggningar.
+
+## Vad underlaget visar
+
+### 1. Klubben har redan dokumenterad betydelse i kommunen
+
+Kommunens egna LOK-regler anger att stödet riktas till verksamhet i Simrishamns kommun för barn och unga 7-25 år. Att Simrishamns Karateklubb både finns med i statligt och kommunalt LOK-stöd visar därför att klubben redan bedriver organiserad, bidragsberättigad ungdomsverksamhet som kommunen känner till och stödjer.
+
+Ökningen mellan 2023 och 2024 är också viktig. Statligt LOK-stöd ökade med `r label_number(big.mark = " ", decimal.mark = ",")(metric_num("state_lok_change_kr"))` kr (`r metric_text("state_lok_change_pct")`) och kommunalt LOK-stöd ökade med `r label_number(big.mark = " ", decimal.mark = ",")(metric_num("municipal_lok_change_kr"))` kr (`r metric_text("municipal_lok_change_pct")`). Det talar för att verksamheten inte bara finns, utan har stabil eller växande aktivitet.
+
+```{r}
+lok_plot <- tibble::tibble(
+  år = c("2023", "2024"),
+  `Statligt LOK-stöd` = c(metric_num("state_lok_2023"), metric_num("state_lok_2024")),
+  `Kommunalt LOK-stöd` = c(metric_num("municipal_lok_2023"), metric_num("municipal_lok_2024"))
+) %>%
+  tidyr::pivot_longer(-år, names_to = "stödtyp", values_to = "belopp")
+
+ggplot(lok_plot, aes(x = år, y = belopp, fill = stödtyp)) +
+  geom_col(position = position_dodge(width = 0.7), width = 0.6) +
+  scale_fill_manual(values = c("Statligt LOK-stöd" = "#0B4F6C", "Kommunalt LOK-stöd" = "#D97B29")) +
+  scale_y_continuous(labels = label_number(big.mark = " ", decimal.mark = ",")) +
+  labs(
+    title = "Aktivitetsstöd till Simrishamns Karateklubb ökade 2023-2024",
+    x = NULL,
+    y = "Kronor",
+    fill = NULL
+  ) +
+  theme_minimal(base_size = 12) +
+  theme(legend.position = "top")
+```
+
+### 2. Klubben presterar starkt även utan egen dojo
+
+I benchmarkmaterialet från Skåne har `r metric_text("benchmark_with_dojo_access")` klubbar tillgång till egen eller delad dojo och `r metric_text("benchmark_without_dojo")` klubbar saknar det. Klubbar med dojoåtkomst har i snitt `r metric_text("avg_members_with_dojo_access")` medlemmar, medan klubbar utan egen dojo ligger på `r metric_text("avg_members_without_dojo")`.
+
+Det är inte ett bevis på orsak, men det är ett tydligt mönster: tillgång till rätt lokal hänger ihop med större verksamhet. Simrishamns Karateklubb ligger redan högt i benchmarken utan den fördelen.
+
+```{r}
+benchmark_plot <- benchmark_top %>%
+  mutate(
+    klubb = ifelse(forening == club_name, paste0(forening, " <- Simrishamn"), forening),
+    highlight = forening == club_name
+  )
+
+ggplot(benchmark_plot, aes(x = reorder(klubb, medlemmar_per_10000), y = medlemmar_per_10000, fill = highlight)) +
+  geom_col(width = 0.7) +
+  coord_flip() +
+  scale_fill_manual(values = c("TRUE" = "#D97B29", "FALSE" = "#88A0A8"), guide = "none") +
+  scale_y_continuous(labels = label_number(decimal.mark = ",")) +
+  labs(
+    title = "Simrishamns Karateklubb tillhör toppen i benchmarken",
+    subtitle = "Topp 10 klubbar efter medlemmar per 10 000 invånare i underlaget",
+    x = NULL,
+    y = "Medlemmar per 10 000 invånare"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+### 3. Kommunen stöder redan aktivitet, men inte en långsiktig lokal
+
+I driftbidragsunderlaget för 2024 finns `r metric_text("driftbidrag_recipients_2024")` mottagare och en total utbetalning på `r label_number(big.mark = " ", decimal.mark = ",")(metric_num("driftbidrag_total_2024"))` kr. Simrishamns Karateklubb finns inte med i driftbidragsfilerna för vare sig 2023 eller 2024.
+
+Det betyder inte i sig att klubben nekats stöd. Men det betyder att kommunen i dag har ett stöd för aktivitet och ett stöd för anläggningsdrift, medan karateklubben bara syns i den första kategorin. För en förening utan egen dojo blir det ett strukturellt glapp.
+
+```{r}
+kable(
+  drift_context,
+  col.names = c("Placering 2024", "Förening", "Belopp (kr)"),
+  caption = "Största driftbidragsmottagare 2024"
+)
+```
+
+## Varför ett nytt dojo är en rimlig kommunal investering
+
+Utifrån materialet är den starkaste argumentationen denna:
+
+- Klubben når redan barn och unga i Simrishamns kommun och uppfyller kommunens egna kriterier för aktivitetsstöd.
+- Klubben visar dokumenterad aktivitet och växande stödvolymer mellan 2023 och 2024.
+- Klubben gör detta utan egen dojo, trots att benchmarken tyder på att rätt lokal hänger ihop med större och mer hållbar verksamhet.
+- Kommunens budget 2025 betonar satsningar på barn och unga samt ett varierat och rikt utbud inom kultur och fritid. Ett dojo ligger väl i linje med den prioriteringen.
+
+Det gör ett nytt dojo till mer än en lokalförfrågan. Det blir ett sätt för kommunen att:
+
+- stärka en redan fungerande barn- och ungdomsverksamhet,
+- skapa bättre kontinuitet, trygghet och kvalitet i träningen,
+- minska sårbarheten som följer av att vara beroende av tillfälliga eller mindre anpassade lokaler,
+- och ge karateklubben samma chans till långsiktig utveckling som föreningar som redan har anläggningsrelaterat stöd.
+
+## Rekommendation till kommunen
+
+Kommunen bör inleda en konkret process för att ge Simrishamns Karateklubb en långsiktig dojolösning. Det kan ske genom ny lokal, ombyggd befintlig lokal eller annan permanent lösning, men poängen är densamma: verksamheten är redan tillräckligt viktig och tillräckligt dokumenterad för att motivera ett nästa steg från aktivitetsstöd till lokalstöd.
+
+## Källor och avgränsningar
+
+```{r}
+kable(
+  sources,
+  col.names = c("Källa", "Fil", "Sökväg", "Användning"),
+  caption = "Källor som använts i underlaget"
+)
+```
+
+Det här underlaget bygger på klubb- och kommunmaterial som finns i projektets rådata. Påståendet om behovet av ett nytt dojo är en slutsats från materialet, inte en siffra som står uttryckt i en enskild källa. Påståendet om driftbidrag är avgränsat till att klubben inte återfinns i de driftbidragsfiler som ingår i underlaget för 2023 och 2024.
